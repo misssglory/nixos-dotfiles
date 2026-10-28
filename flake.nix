@@ -36,6 +36,11 @@
     hermes-agent = {
       url = "github:NousResearch/hermes-agent";
     };
+
+    # Pinned experimental llama.cpp fork with TurboQuant KV caching.
+    llama-turboquant = {
+      url = "github:TheTom/llama-cpp-turboquant?rev=643956891dfdf51aecdbd05ca508dd21e21e8195";
+    };
   };
 
   outputs =
@@ -60,6 +65,11 @@
     {
       packages.${system} = {
         spl-token-cli = pkgs.callPackage ./pkgs/spl-token-cli.nix { };
+        # Build independently with: nix build .#llama-turboquant-vulkan -L
+        llama-turboquant-vulkan =
+          inputs.llama-turboquant.packages.${system}.vulkan.override {
+            useWebUi = false;
+          };
       };
 
       homeConfigurations."mg" =
