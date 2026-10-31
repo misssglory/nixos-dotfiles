@@ -71,6 +71,7 @@
 
   # Enable seat management for Wayland
   services.seatd.enable = true;
+  services.softether.enable = true;
   
   # Configure XWayland
   # No need to set services.xserver.enable again - it's already set above

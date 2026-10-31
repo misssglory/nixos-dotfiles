@@ -292,6 +292,15 @@ in
     ];
   };
 
+  programs.btop = {
+    enable = true;
+
+    settings = {
+      proc_info_smaps = true;
+      proc_mem_bytes = true;
+    };
+  };
+
   systemd.user.services = {
     waybar = {
       Unit = {
