@@ -8,8 +8,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1793653947,
-        "narHash": "sha256-YUY957XMCGHsHBGFmMElJYKjzxmhXJ7i8UDfUOo2ecA=",
+        "lastModified": 1793762754,
+        "narHash": "sha256-0iE4Zruv6fOzwFIXsNuWvOZsEZ/13G2KyxAar9vHTUg=",
         "path": "/home/mg/gh/chatgpt-history-watcher",
         "type": "path"
       },
@@ -464,11 +464,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793652404,
-        "narHash": "sha256-eh5K0Ppo7m+0l2ddydQqEzIJQw0QPKM2kRyEKzvwKRE=",
+        "lastModified": 1793763423,
+        "narHash": "sha256-pfxnjoTbw3H/3jccV9Tv9/S3R/+ul9BaMEOVQBZ+/xk=",
         "owner": "misssglory",
         "repo": "wcc",
-        "rev": "b7cd442b8a1c72577ff5c9a3cfe10b2c95e4558c",
+        "rev": "fb9c6fbd30d21b96f79fa3ea60d7cd1f64249cdf",
         "type": "github"
       },
       "original": {

@@ -11,13 +11,13 @@ usage() {
     cat <<'HELP'
 Usage: hydra-zellij <command>
 
-  start     Create/focus one Hydra tab with five stacked panes
-  reset     Ctrl+C services, leave nix-shell, wait for exits, rerun all five
-  restart   Alias for reset
-  stop      Stop all five without closing the tab
+  start     Create the Hydra tab if absent; otherwise restart all five panes
+  reset     Same as start: create if absent, otherwise restart all five panes
+  restart   Alias for start/reset
+  stop      Stop all five, wait for exit statuses, then close the tab
   status    Show the state of all five panes
   focus     Switch to the existing Hydra tab
-  close     Stop all five and close only the managed Hydra tab
+  close     Alias for stop
   help      Show this help
 
 Panes (all under $HOME/gh/hydra-eth-bundle by default):
@@ -85,6 +85,7 @@ flock -x 9
 
 TAB_ID=''
 PANE_IDS=()
+EXIT_SNAPSHOT=''
 
 load_state() {
     [[ -f "$STATE" ]] || return 1
@@ -102,7 +103,7 @@ load_state() {
 
 tab_exists() {
     zellij_action list-tabs --json |
-        jq -e --argjson t "$1" 'any(.[]; .tab_id == $t)' >/dev/null
+        jq -e --argjson t "$1" --arg n "$TAB_NAME" 'any(.[]; .tab_id == $t and .name == $n)' >/dev/null
 }
 
 pane_state() {
@@ -134,19 +135,63 @@ validate_panes() {
     done
 }
 
-start() {
-    [[ -f "$PROJECT/flake.nix" ]] || error "no flake.nix found in $PROJECT"
+persist_state() {
+    local tmp
+    tmp=$(mktemp "$STATE.XXXXXXXX")
+    printf '%s\n' "$TAB_ID" "${PANE_IDS[@]}" > "$tmp"
+    mv -f -- "$tmp" "$STATE"
+}
+
+# Recover after a lost state file, but only when the tab is unambiguous and
+# contains exactly the five named panes created by this controller.
+recover_named_tab() {
+    local candidate snapshot n pane_id pane_count
+    candidate=$(zellij_action list-tabs --json | jq -r --arg n "$TAB_NAME" '
+        [.[] | select(.name == $n) | .tab_id] |
+        if length == 0 then "absent"
+        elif length == 1 then (.[0] | tostring)
+        else "multiple" end
+    ')
+    [[ $candidate != absent ]] || return 1
+    [[ $candidate != multiple ]] || error "more than one tab named '$TAB_NAME'; cannot identify managed panes"
+    [[ $candidate =~ ^[0-9]+$ ]] || error "unexpected tab ID: $candidate"
+    TAB_ID=$candidate
+
+    snapshot=$(zellij_action list-panes --json)
+    pane_count=$(jq --argjson t "$TAB_ID" '[.[] | select(.tab_id == $t and .is_plugin == false)] | length' <<< "$snapshot")
+    ((pane_count == ${#NAMES[@]})) || error "tab '$TAB_NAME' exists but has $pane_count terminal panes, not five; refusing to manage unknown tab"
+
+    PANE_IDS=()
+    for n in "${NAMES[@]}"; do
+        pane_id=$(jq -r --argjson t "$TAB_ID" --arg n "$n" '
+            [.[] | select(.tab_id == $t and .is_plugin == false and .title == $n) | .id] |
+            if length == 1 then "terminal_\(.[0])" else "" end
+        ' <<< "$snapshot")
+        [[ $pane_id =~ ^terminal_[0-9]+$ ]] || error "cannot safely recover tab '$TAB_NAME': expected one pane titled '$n'"
+        PANE_IDS+=("$pane_id")
+    done
+    persist_state
+    info "recovered existing Hydra tab $TAB_ID and all five named panes"
+    return 0
+}
+
+# Returns success only when an identifiable managed tab exists. State files
+# are only hints; tab and pane IDs are checked against the live session.
+managed_tab_exists() {
     if load_state; then
         if tab_exists "$TAB_ID"; then
             validate_panes
-            info "Hydra tab $TAB_ID already exists; focusing it"
-            zellij_action go-to-tab-by-id "$TAB_ID"
             return 0
         fi
-        # State was left by a tab that has since been closed.
         rm -f -- "$STATE"
+        TAB_ID=''
         PANE_IDS=()
     fi
+    recover_named_tab
+}
+
+create_new_tab() {
+    [[ -f "$PROJECT/flake.nix" ]] || error "no flake.nix found in $PROJECT"
 
     info "creating five-pane Hydra tab in $PROJECT"
     # Do NOT supply --layout: preserve the user's existing tab/status bars.
@@ -188,20 +233,13 @@ start() {
     zellij_action stack-panes -- "${PANE_IDS[@]}"
 
     # Write state only when all panes are created and grouped successfully.
-    local tmp
-    tmp=$(mktemp "$STATE.XXXXXXXX")
-    printf '%s\n' "$TAB_ID" "${PANE_IDS[@]}" > "$tmp"
-    mv -f -- "$tmp" "$STATE"
+    persist_state
     info "ready (tab $TAB_ID): ${NAMES[*]}"
 }
 
 status() {
-    if ! load_state; then
+    if ! managed_tab_exists; then
         info 'no managed Hydra tab; run hydra-zellij start'
-        return 0
-    fi
-    if ! tab_exists "$TAB_ID"; then
-        info "saved tab $TAB_ID no longer exists; run hydra-zellij start"
         return 0
     fi
     local snapshot i
@@ -214,8 +252,7 @@ status() {
 }
 
 focus_tab() {
-    load_state || error 'no managed tab; run hydra-zellij start'
-    validate_panes
+    managed_tab_exists || error 'no managed tab; run hydra-zellij start'
     zellij_action go-to-tab-by-id "$TAB_ID"
 }
 
@@ -261,22 +298,38 @@ wait_for_all_exited() {
             [[ $s != missing ]] || error "pane $pane disappeared during shutdown"
             [[ $s == exited ]] || all=false
         done
-        [[ "$all" == true ]] && return 0
+        if [[ "$all" == true ]]; then
+            EXIT_SNAPSHOT=$json
+            return 0
+        fi
         ((SECONDS < deadline)) || error "shutdown timed out (${WAIT_SECONDS}s); not restarting"
         sleep 0.25
     done
 }
 
-stop_reset() {
-    local restart=$1
-    load_state || error 'no managed tab; run hydra-zellij start'
-    validate_panes
-    ensure_external_caller
+# After every command pane has exited, show the actual exit codes reported
+# by Zellij. SIGINT commonly produces a nonzero status; stop still succeeds
+# as long as every pane terminated and the tab was closed.
+report_exit_codes() {
+    local i pane id code
+    info 'all five panes exited; final exit codes:'
+    for i in "${!PANE_IDS[@]}"; do
+        pane=${PANE_IDS[$i]}
+        id=${pane#terminal_}
+        code=$(jq -r --argjson tab "$TAB_ID" --argjson id "$id" '
+            [.[] | select(.tab_id == $tab and .is_plugin == false and .id == $id) | .exit_status] |
+            if length == 0 or .[0] == null then "unavailable" else (.[0] | tostring) end
+        ' <<< "$EXIT_SNAPSHOT")
+        printf '  %-10s %-14s exit=%s\n' "${NAMES[$i]}" "$pane" "$code"
+    done
+}
 
+# Only call this with a validated managed tab and from an unmanaged pane.
+stop_and_wait() {
     local snapshot pane s i
     info 'sending Ctrl+C to running service panes...'
     snapshot=$(zellij_action list-panes --json)
-    # Stop viewers first, then backends; no reliance on focused pane.
+    # Stop viewers first, then backends; do not rely on the focused pane.
     for i in 3 1 2 0; do
         pane=${PANE_IDS[$i]}
         s=$(pane_state "$snapshot" "$pane")
@@ -288,32 +341,48 @@ stop_reset() {
     leave_devshell
     info "waiting up to ${WAIT_SECONDS}s for all five to exit..."
     wait_for_all_exited
-
-    if [[ $restart == true ]]; then
-        info 'all five exited; rerunning each pane command...'
-        for pane in "${PANE_IDS[@]}"; do
-            zellij_action send-keys --pane-id "$pane" Enter
-        done
-        info 'restart requested for all five panes'
-    else
-        info 'all five stopped; use hydra-zellij reset to run them again'
-    fi
+    report_exit_codes
 }
 
-close_tab() {
-    load_state || error 'no managed tab; run hydra-zellij start'
-    validate_panes
-    stop_reset false
+# Both start and reset are deliberately identical:
+# create the tab if absent, otherwise stop/wait/rerun all five panes.
+ensure_running() {
+    if ! managed_tab_exists; then
+        create_new_tab
+        return 0
+    fi
+
+    ensure_external_caller
+    info "Hydra tab $TAB_ID already exists; restarting all five panes"
+    stop_and_wait
+    info 'rerunning all five pane commands...'
+    local pane
+    for pane in "${PANE_IDS[@]}"; do
+        zellij_action send-keys --pane-id "$pane" Enter
+    done
+    info "restart requested for tab $TAB_ID"
+}
+
+# Unlike old 'stop', this always closes the managed tab once every process
+# has exited. Missing tab is already stopped, so stop is idempotent.
+stop_and_close() {
+    if ! managed_tab_exists; then
+        info 'Hydra tab is already stopped (no managed tab found)'
+        return 0
+    fi
+
+    ensure_external_caller
+    stop_and_wait
     zellij_action close-tab-by-id "$TAB_ID"
     rm -f -- "$STATE"
+    TAB_ID=''
+    PANE_IDS=()
     info 'managed Hydra tab closed'
 }
 
 case "$ACTION" in
-    start)   start ;;
-    reset|restart) stop_reset true ;;
-    stop)    stop_reset false ;;
-    status)  status ;;
-    focus)   focus_tab ;;
-    close)   close_tab ;;
+    start|reset|restart) ensure_running ;;
+    stop|close)         stop_and_close ;;
+    status)             status ;;
+    focus)              focus_tab ;;
 esac
