@@ -8,13 +8,13 @@ if (( $+functions[compdef] )); then
   _hydra_zellij() {
     local -a commands
     commands=(
-      'start:Create or focus the Hydra tab'
-      'reset:Restart all five panes'
-      'restart:Restart all five panes'
-      'stop:Stop all five panes'
+      'start:Create tab or restart all panes'
+      'reset:Create tab or restart all panes'
+      'restart:Create tab or restart all panes'
+      'stop:Stop all panes and close tab'
       'status:Show pane states'
       'focus:Focus the Hydra tab'
-      'close:Stop and close the managed tab'
+      'close:Alias for stop'
       'help:Show usage'
     )
     _describe 'hydra-zellij command' commands

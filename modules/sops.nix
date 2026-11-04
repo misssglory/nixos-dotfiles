@@ -23,6 +23,11 @@
         mode = "0400";
       };
 
+      "publicnode/token" = {
+        owner = "mg";
+        group = "users";
+        mode = "0400";
+      };
       # "hermes/env" = {
       #   owner = "root";
       #   group = "root";

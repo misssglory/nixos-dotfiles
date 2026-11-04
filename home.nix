@@ -102,6 +102,8 @@ in
     ignores = [
       "*.swp"
       ".DS_Store"
+      "*.bkp"
+      ".chatgpt-ctl-downloads"
     ];
 
     aliases = {
@@ -164,7 +166,7 @@ in
     gcam =
       "git commit --amend -m";
 
-    gch =
+    gco =
       "git checkout";
 
     gd =
@@ -417,6 +419,36 @@ in
   #     yzhang.markdown-all-in-one
   #   ];
   # };
+  home.file.".config/rpc/load-env.sh".text = ''
+    # Load the token only at runtime.
+    _rpc_token_file="/run/secrets/publicnode/token"
+
+    if [ -r "$_rpc_token_file" ]; then
+      IFS= read -r _rpc_token < "$_rpc_token_file"
+
+      # IMPORTANT:
+      # Replace this function with PublicNode's actual
+      # authenticated URL format for your subscription.
+      _rpc_auth_url() {
+        printf '%s/%s' "$1" "$_rpc_token"
+      }
+
+      export RH_RPC_URL="$(_rpc_auth_url https://robinhood-rpc.publicnode.com)"
+      export RH_WS_URL="$(_rpc_auth_url wss://robinhood-rpc.publicnode.com)"
+
+      export BSC_RPC_URL="$(_rpc_auth_url https://bsc-rpc.publicnode.com)"
+      export BSC_WS_URL="$(_rpc_auth_url wss://bsc-rpc.publicnode.com)"
+
+      export ETH_RPC_URL="$(_rpc_auth_url https://ethereum-rpc.publicnode.com)"
+      export ETH_WS_URL="$(_rpc_auth_url wss://ethereum-rpc.publicnode.com)"
+
+      export RPC_URL="$RH_RPC_URL"
+
+      unset _rpc_token
+      unset _rpc_token_file
+      unset -f _rpc_auth_url
+    fi
+  '';
 
   programs.zsh = {
     enable =
@@ -485,6 +517,7 @@ in
       export _JAVA_AWT_WM_NONREPARENTING=1
 
       source ${./scripts/hydra-zellij.zsh}
+      source "$HOME/.config/rpc/load-env.sh"
     '';
   };
 
