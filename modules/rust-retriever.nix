@@ -1,17 +1,16 @@
-{ pkgs, ... }:
+{ inputs, pkgs, ... }:
 
 {
+  imports = [
+    inputs.rust-retriever.nixosModules.default
+  ];
+
   services.rust-link-retriever.enable = true;
 
-  systemd.services.rust-link-retriever = {
-    path = [
-      pkgs.stdenv.cc
-      pkgs.pkg-config
-    ];
-
-    serviceConfig = {
-      Restart = "on-failure";
-      RestartSec = "10s";
-    };
-  };
+  # The current retriever launcher compiles Rust at startup.
+  # Provide the C linker required by Rust build scripts.
+  systemd.services.rust-link-retriever.path = [
+    pkgs.stdenv.cc
+    pkgs.pkg-config
+  ];
 }

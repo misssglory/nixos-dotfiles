@@ -8,14 +8,22 @@
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
+      ./amneziawg.nix
     ];
 
   # Use the systemd-boot EFI boot loader.
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
-
-  # Use latest kernel.
-  boot.kernelPackages = pkgs.linuxPackages_latest;
+  boot = {
+    loader.systemd-boot.enable = true;
+    loader.efi.canTouchEfiVariables = true;
+    # Use latest kernel.
+    kernelPackages = pkgs.linuxPackages_latest;
+    extraModulePackages = [
+      config.boot.kernelPackages.amneziawg
+    ];
+    kernelModules = [
+      "amneziawg"
+    ];
+  };
 
   networking.hostName = "nixos-btw"; # Define your hostname.
   networking.networkmanager.enable = true;
@@ -252,13 +260,24 @@
     ];
   };
 
-  environment.etc."wireguard/wg0.conf" = {
-    # IMPORTANT: Create a 'wireguard' folder in the same directory as your configuration.nix
-    # and place your wg0.conf file inside it.
-    # The path below assumes your file is at ./wireguard/wg0.conf
-    source = ./lithuania.conf;
-    mode = "0600";  # Restrict permissions for security (only root can read/write)
+  environment.etc = {
+    "wireguard/wg0.conf" = {
+      # IMPORTANT: Create a 'wireguard' folder in the same directory as your configuration.nix
+      # and place your wg0.conf file inside it.
+      # The path below assumes your file is at ./wireguard/wg0.conf
+      source = ./lithuania.conf;
+      mode = "0600";  # Restrict permissions for security (only root can read/write)
+    };
+    "amnezia/amneziawg/ne.conf" = {
+      source = ./netherlands.conf;
+      mode = "0600";
+    };
+    "wireguard/wgn.conf" = {
+      source = ./netherlands_wg.conf;
+      mode = "0600";
+    };
   };
+
 
   # If you want to use wg-quick to manage the interface (enables autostart)
   # networking.wg-quick.interfaces.wg0 = {
