@@ -202,6 +202,10 @@
     xorg.xcbutilkeysyms
     xcb-util-cursor
     arduino-ide
+    stdenv
+    gcc
+    clang
+    llvmPackages.llvm
   ];
 
   hardware.bluetooth.enable = true;
