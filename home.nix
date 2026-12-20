@@ -80,31 +80,45 @@ let
 
   ghMergeLatest = ''
     gh-merge-latest() {
-      local pr answer
+      local latest pr is_draft answer
 
       if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "-y" ) ]]; then
         printf 'Usage: gh-merge-latest [-y]\n' >&2
         return 2
       fi
 
-      pr=$(gh pr list --state open --base main \
-        --limit 1 --json number --jq '.[0].number // empty') || return 1
+      latest=$(gh pr list --state open --base main \
+        --limit 1 --json number,isDraft --jq '.[] | [.number, .isDraft] | @tsv') || return 1
 
-      if [[ -z "$pr" ]]; then
+      if [[ -z "$latest" ]]; then
         if [[ $# -eq 0 ]]; then
           echo "No open PRs targeting main."
         fi
         return 0
       fi
 
+      IFS=$'\t' read -r pr is_draft <<< "$latest"
+
       if [[ $# -eq 1 ]]; then
         local merge_output merge_status
-        merge_output=$(GH_PROMPT_DISABLED=1 gh pr merge "$pr" --squash --delete-branch 2>&1) || {
+        merge_output=$(
+          exec 2>&1
+          export GH_PROMPT_DISABLED=1
+          if [[ "$is_draft" == true ]]; then
+            gh pr ready "$pr" || exit "$?"
+          fi
+          gh pr merge "$pr" --squash --delete-branch
+        ) || {
           merge_status=$?
           printf '%s\n' "$merge_output" >&2
           return "$merge_status"
         }
         return 0
+      fi
+
+      if [[ "$is_draft" == true ]]; then
+        printf 'PR #%s is a draft. Run gh pr ready %s when it is ready for review.\n' "$pr" "$pr" >&2
+        return 1
       fi
 
       gh pr view "$pr" || return 1
