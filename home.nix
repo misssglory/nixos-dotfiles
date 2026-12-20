@@ -82,11 +82,28 @@ let
     gh-merge-latest() {
       local pr answer
 
+      if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "-y" ) ]]; then
+        printf 'Usage: gh-merge-latest [-y]\n' >&2
+        return 2
+      fi
+
       pr=$(gh pr list --state open --base main \
         --limit 1 --json number --jq '.[0].number // empty') || return 1
 
       if [[ -z "$pr" ]]; then
-        echo "No open PRs targeting main."
+        if [[ $# -eq 0 ]]; then
+          echo "No open PRs targeting main."
+        fi
+        return 0
+      fi
+
+      if [[ $# -eq 1 ]]; then
+        local merge_output merge_status
+        merge_output=$(GH_PROMPT_DISABLED=1 gh pr merge "$pr" --squash --delete-branch 2>&1) || {
+          merge_status=$?
+          printf '%s\n' "$merge_output" >&2
+          return "$merge_status"
+        }
         return 0
       fi
 
