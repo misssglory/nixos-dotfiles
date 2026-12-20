@@ -28,6 +28,12 @@
         group = "users";
         mode = "0400";
       };
+
+      github_pat = {
+        owner = "mg";
+        group = "users";
+        mode = "0400";
+      };
       # "hermes/env" = {
       #   owner = "root";
       #   group = "root";
