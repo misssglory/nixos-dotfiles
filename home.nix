@@ -1,3 +1,4 @@
+# home.nix # 19:08:33 20.12.2026
 { config, pkgs, unstable, ocr-text, chatgpt-ctl, wcc, hermes-agent, ... }:
 
 let
@@ -76,6 +77,28 @@ let
       cargoLock.lockFile =
         "${cliphistFuzzelRichSrc}/Cargo.lock";
     };
+
+  ghMergeLatest = ''
+    gh-merge-latest() {
+      local pr answer
+
+      pr=$(gh pr list --state open --base main \
+        --limit 1 --json number --jq '.[0].number // empty') || return 1
+
+      if [[ -z "$pr" ]]; then
+        echo "No open PRs targeting main."
+        return 0
+      fi
+
+      gh pr view "$pr" || return 1
+
+      printf 'Squash-merge PR #%s and delete its branch? [y/N] ' "$pr"
+      IFS= read -r answer || return 1
+      [[ "$answer" == "y" ]] || return 0
+
+      gh pr merge "$pr" --squash --delete-branch
+    }
+  '';
 
 in
 {
@@ -552,6 +575,8 @@ in
 
       source ${./scripts/hydra-zellij.zsh}
       source "$HOME/.config/rpc/load-env.sh"
+
+      ${ghMergeLatest}
     '';
   };
 
@@ -793,6 +818,9 @@ in
 
   programs.bash.enable =
     true;
+
+  programs.bash.initExtra =
+    ghMergeLatest;
 
   xdg.configFile."fuzzel/fuzzel.ini" = {
     source =
