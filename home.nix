@@ -130,6 +130,10 @@ in
   };
 
   home.shellAliases = {
+    retriever-status = "systemctl status rust-link-retriever";
+    retriever-logs = "journalctl -u rust-link-retriever -f";
+    retriever-restart = "sudo systemctl restart rust-link-retriever";
+
     proxy-on = ''
       export http_proxy="http://localhost:8080"
       export https_proxy="http://localhost:8080"
@@ -505,6 +509,16 @@ in
     '';
 
     initExtra = ''
+      _hm_vars="$HOME/.local/state/nix/profiles/home-manager/home-path/etc/profile.d/hm-session-vars.sh"
+
+      if [[ -r "$_hm_vars" ]]; then
+        unset __HM_SESS_VARS_SOURCED
+        source "$_hm_vars"
+      fi
+
+      unset _hm_vars
+
+
       [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
 
       eval "$(zoxide init zsh)"
@@ -722,6 +736,9 @@ in
   home.sessionVariables = {
     CHATGPT_DATABASE_URL = "postgres://chatgpt:chatgpt@127.0.0.1:5432/chatgpt_history";
     HERMES_HOME = "/home/mg/.hermes";
+    PONS_DB_PASSWORD = "change_later";
+    PONS_DATABASE_URL = "postgresql://pons_watcher_cache:change_later@127.0.0.1:5432/pons_watcher_cache";
+    HYDRA_ZELLIJ_RUNV = "0";
   };
 
   # Optional: explicit zsh completion (package already ships share/zsh/site-functions)

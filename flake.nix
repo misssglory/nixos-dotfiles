@@ -1,4 +1,3 @@
-# flake.nix
 {
   description = "NixOS";
   inputs = {
@@ -18,6 +17,13 @@
     };
     token-info-server = {
       url = "github:misssglory/token-info-server";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    # Rust retriever project, developed locally.
+    # Reuse the main NixOS 26.05 nixpkgs input.
+    rust-retriever = {
+      url = "path:/home/mg/gh/rust-retriever";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -52,6 +58,7 @@
       sops-nix,
       ocr-text,
       token-info-server,
+      rust-retriever,
       chatgpt-ctl,
       wcc,
       hermes-agent,
@@ -65,6 +72,8 @@
     {
       packages.${system} = {
         spl-token-cli = pkgs.callPackage ./pkgs/spl-token-cli.nix { };
+        # Run from ~/nixos-dotfiles: nix run .#recreate-retriever-db
+        recreate-retriever-db = inputs.rust-retriever.packages.${system}.recreate-db;
         # Build independently with: nix build .#llama-turboquant-vulkan -L
         llama-turboquant-vulkan =
           inputs.llama-turboquant.packages.${system}.vulkan.override {
