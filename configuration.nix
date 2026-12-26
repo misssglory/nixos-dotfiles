@@ -109,6 +109,9 @@
   # Enable libinput for touchpad support in Wayland
   services.libinput.enable = true;
 
+  # Allow the session user to change hardware backlight using brightnessctl.
+  services.udev.packages = [ pkgs.brightnessctl ];
+
   # Define a user account. Don't forget to set a password with ‘passwd’.
   users.users.mg = {
     isNormalUser = true;
