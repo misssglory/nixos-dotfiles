@@ -36,6 +36,13 @@
     hermes-agent = {
       url = "github:NousResearch/hermes-agent";
     };
+
+    # Configuration repository; update only this pin with:
+    # nix flake update waybar-config
+    waybar-config = {
+      url = "github:misssglory/waybar-config";
+      flake = false;
+    };
   };
 
   outputs =
@@ -50,6 +57,7 @@
       chatgpt-ctl,
       wcc,
       hermes-agent,
+      waybar-config,
       ...
     }:
     let
@@ -66,7 +74,7 @@
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = {
-            inherit unstable ocr-text chatgpt-ctl wcc hermes-agent;
+            inherit unstable ocr-text chatgpt-ctl wcc hermes-agent waybar-config;
           };
           modules = [
             ./home.nix
@@ -118,7 +126,7 @@
                 users.mg = import ./home.nix;
                 backupFileExtension = "backup";
                 extraSpecialArgs = {
-                  inherit unstable ocr-text chatgpt-ctl wcc hermes-agent;
+                  inherit unstable ocr-text chatgpt-ctl wcc hermes-agent waybar-config;
                 };
               };
             }
