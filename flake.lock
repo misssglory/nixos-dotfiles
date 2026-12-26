@@ -482,11 +482,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797433030,
-        "narHash": "sha256-IBlsf9S3Bp/R/jecKJ/RD9xcnjS1hbZirwwnZDKVK2M=",
+        "lastModified": 1797803523,
+        "narHash": "sha256-d/wuEY6RDz3NXvGIMOnCEu/NaresX2DYHhxEdb1ln78=",
         "owner": "misssglory",
         "repo": "wcc",
-        "rev": "2ad5aead07b76655e477cf53c63b2ef01c08d28a",
+        "rev": "cef50557cb8099ff1ce120c4763109f678dcc509",
         "type": "github"
       },
       "original": {

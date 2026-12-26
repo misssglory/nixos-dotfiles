@@ -34,6 +34,13 @@
         group = "users";
         mode = "0400";
       };
+
+      uniswap_api_key = {
+        owner = "mg";
+        group = "users";
+        mode = "0400";
+      };
+
       # "hermes/env" = {
       #   owner = "root";
       #   group = "root";

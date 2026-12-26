@@ -90,44 +90,36 @@ let
       latest=$(gh pr list --state open --base main \
         --limit 1 --json number,isDraft --jq '.[] | [.number, .isDraft] | @tsv') || return 1
 
-      if [[ -z "$latest" ]]; then
-        if [[ $# -eq 0 ]]; then
-          echo "No open PRs targeting main."
-        fi
-        return 0
-      fi
-
       IFS=$'\t' read -r pr is_draft <<< "$latest"
 
-      if [[ $# -eq 1 ]]; then
-        local merge_output merge_status
-        merge_output=$(
-          exec 2>&1
-          export GH_PROMPT_DISABLED=1
-          if [[ "$is_draft" == true ]]; then
-            gh pr ready "$pr" || exit "$?"
-          fi
-          gh pr merge "$pr" --squash --delete-branch
-        ) || {
-          merge_status=$?
-          printf '%s\n' "$merge_output" >&2
-          return "$merge_status"
-        }
-        return 0
+      if [[ -z "$pr" ]]; then
+        echo "No open PRs targeting main."
+      elif [[ $# -eq 1 ]]; then
+        printf 'Squash-merging PR #%s and deleting its branch.\n' "$pr"
+        if [[ "$is_draft" == true ]]; then
+          GH_PROMPT_DISABLED=1 gh pr ready "$pr" || return "$?"
+        fi
+        GH_PROMPT_DISABLED=1 gh pr merge "$pr" --squash --delete-branch || return "$?"
+      else
+        if [[ "$is_draft" == true ]]; then
+          printf 'PR #%s is a draft. Run gh pr ready %s when it is ready for review.\n' "$pr" "$pr" >&2
+          return 1
+        fi
+
+        gh pr view "$pr" || return 1
+
+        printf 'Squash-merge PR #%s and delete its branch? [y/N] ' "$pr"
+        IFS= read -r answer || return 1
+        [[ "$answer" == "y" ]] || return 0
+
+        gh pr merge "$pr" --squash --delete-branch || return "$?"
       fi
 
-      if [[ "$is_draft" == true ]]; then
-        printf 'PR #%s is a draft. Run gh pr ready %s when it is ready for review.\n' "$pr" "$pr" >&2
-        return 1
+      if [[ "$(git branch --show-current)" == main ]]; then
+        git pull --ff-only --no-rebase origin main
+      else
+        git fetch origin main
       fi
-
-      gh pr view "$pr" || return 1
-
-      printf 'Squash-merge PR #%s and delete its branch? [y/N] ' "$pr"
-      IFS= read -r answer || return 1
-      [[ "$answer" == "y" ]] || return 0
-
-      gh pr merge "$pr" --squash --delete-branch
     }
   '';
 
