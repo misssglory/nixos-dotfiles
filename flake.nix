@@ -43,6 +43,11 @@
       url = "github:NousResearch/hermes-agent";
     };
 
+    # Configuration repository; update only this pin with:
+    # nix flake update waybar-config
+    waybar-config = {
+      url = "github:misssglory/waybar-config";
+      flake = false;
     # Pinned experimental llama.cpp fork with TurboQuant KV caching.
     llama-turboquant = {
       url = "github:TheTom/llama-cpp-turboquant?rev=643956891dfdf51aecdbd05ca508dd21e21e8195";
@@ -62,6 +67,7 @@
       chatgpt-ctl,
       wcc,
       hermes-agent,
+      waybar-config,
       ...
     }:
     let
@@ -85,7 +91,7 @@
         home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           extraSpecialArgs = {
-            inherit unstable ocr-text chatgpt-ctl wcc hermes-agent;
+            inherit unstable ocr-text chatgpt-ctl wcc hermes-agent waybar-config;
           };
           modules = [
             ./home.nix
@@ -137,7 +143,7 @@
                 users.mg = import ./home.nix;
                 backupFileExtension = "backup";
                 extraSpecialArgs = {
-                  inherit unstable ocr-text chatgpt-ctl wcc hermes-agent;
+                  inherit unstable ocr-text chatgpt-ctl wcc hermes-agent waybar-config;
                 };
               };
             }
