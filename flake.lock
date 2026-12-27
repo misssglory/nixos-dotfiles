@@ -8,8 +8,8 @@
         ]
       },
       "locked": {
-        "lastModified": 1793079739,
-        "narHash": "sha256-ilNFUfqOmrl11uMt4j6wZTLU4+plMHpHkZVqdIT2ACQ=",
+        "lastModified": 1794844983,
+        "narHash": "sha256-RRzzPD+FAJImbWXUXOc6Ab2W1oapEpunRaSzVlk/t68=",
         "path": "/home/mg/gh/chatgpt-history-watcher",
         "type": "path"
       },
@@ -24,6 +24,24 @@
           "hermes-agent",
           "nixpkgs"
         ]
+      },
+      "locked": {
+        "lastModified": 1790898470,
+        "narHash": "sha256-zTwuwezD0w3hpga6a6P8emidzAZFyWqlNeRBlpWOOl8=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "024633cd702b10285db5cb19b40ad48d2399ba60",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "flake-parts_2": {
+      "inputs": {
+        "nixpkgs-lib": "nixpkgs-lib"
       },
       "locked": {
         "lastModified": 1790898470,
@@ -141,6 +159,26 @@
         "type": "github"
       }
     },
+    "llama-turboquant": {
+      "inputs": {
+        "flake-parts": "flake-parts_2",
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1792637059,
+        "narHash": "sha256-Ek1cqexeFhEa98TL7zIm+HjDcXUpQ5iyJwLzDEm1nkg=",
+        "owner": "TheTom",
+        "repo": "llama-cpp-turboquant",
+        "rev": "643956891dfdf51aecdbd05ca508dd21e21e8195",
+        "type": "github"
+      },
+      "original": {
+        "owner": "TheTom",
+        "repo": "llama-cpp-turboquant",
+        "rev": "643956891dfdf51aecdbd05ca508dd21e21e8195",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1792502884,
@@ -154,6 +192,21 @@
         "owner": "NixOS",
         "ref": "nixos-unstable",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-lib": {
+      "locked": {
+        "lastModified": 1790477367,
+        "narHash": "sha256-oujbxmVKDhci2E4EM3KyAbRUgp5/IsCoiA/LfEF7OOk=",
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
+        "rev": "f7cd230690d9fc982d06129f9189b101fddcfa3b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "nixpkgs.lib",
         "type": "github"
       }
     },
@@ -173,6 +226,22 @@
       }
     },
     "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1792773339,
+        "narHash": "sha256-rZLrzrC6i+jnTAlvPZHogKDulY7WWDEv9hJeHieO7Zw=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "3ec636362e1816bc2f0888fa0fa2c69f1bc9e504",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_3": {
       "locked": {
         "lastModified": 1781216227,
         "narHash": "sha256-9mUW6gNwoN2SWc/l0fW4svPNOulXLl8ijqKyeSOGgJE=",
@@ -283,12 +352,31 @@
         "chatgpt-ctl": "chatgpt-ctl",
         "hermes-agent": "hermes-agent",
         "home-manager": "home-manager_2",
-        "nixpkgs": "nixpkgs_2",
+        "llama-turboquant": "llama-turboquant",
+        "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "ocr-text": "ocr-text",
+        "rust-retriever": "rust-retriever",
         "sops-nix": "sops-nix",
         "token-info-server": "token-info-server",
         "wcc": "wcc"
+      }
+    },
+    "rust-retriever": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794345197,
+        "narHash": "sha256-/F8LPBIzV+P0sMWVL6ZKKXYdgEm7xUM70GXnLYUJo7s=",
+        "path": "/home/mg/gh/rust-retriever",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/mg/gh/rust-retriever",
+        "type": "path"
       }
     },
     "sops-nix": {
@@ -349,11 +437,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792628964,
-        "narHash": "sha256-uihCTj2iueB2FeuFYeK1XtePcTyVzt9Ak3NA6QBGuYI=",
+        "lastModified": 1796125461,
+        "narHash": "sha256-QOsaa71TaCQnMbKZ7l+o3oW8kMPJj4dpEJSIn+dTxCM=",
         "owner": "misssglory",
         "repo": "token-info-server",
-        "rev": "32bc2841f6e6c2faf97f07ebcfb57010ad70cf83",
+        "rev": "705c2eaec53b6af3ba28d292debfd4e20b45ff03",
         "type": "github"
       },
       "original": {
@@ -394,11 +482,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793074174,
-        "narHash": "sha256-lXv1tRtRzD0CZcLIV2htWaavn8r4i7qqCPYRBsOj174=",
+        "lastModified": 1797803523,
+        "narHash": "sha256-d/wuEY6RDz3NXvGIMOnCEu/NaresX2DYHhxEdb1ln78=",
         "owner": "misssglory",
         "repo": "wcc",
-        "rev": "a4296369975eaf37fcc260996bf287b680774739",
+        "rev": "cef50557cb8099ff1ce120c4763109f678dcc509",
         "type": "github"
       },
       "original": {

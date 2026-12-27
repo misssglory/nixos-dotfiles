@@ -8,6 +8,7 @@ in
     [
       ./sops.nix
       ./token-info-server.nix
+      ./rust-retriever.nix
       # ./chatgpt-ctl.nix
       ./hermes.nix
       ./llama-vulkan.nix
