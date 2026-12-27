@@ -1,4 +1,4 @@
-{ config, lib, pkgs, unstable, ocr-text, chatgpt-ctl, wcc, hermes-agent, ... }:
+{ config, lib, pkgs, unstable, ocr-text, chatgpt-ctl, wcc, hermes-agent, waybar-config, ... }:
 
 let
   system = pkgs.stdenv.hostPlatform.system;
@@ -298,6 +298,7 @@ in
 {
   imports = [
     ./modules/neovim.nix
+    ./modules/desktop-display.nix
   ];
 
   home.username = "mg";
@@ -548,9 +549,13 @@ in
       };
 
       Service = {
-        ExecStart = "${pkgs.waybar}/bin/waybar";
-        Restart = "on-failure";
-        RestartSec = 1;
+        # ExecStart is provided by modules/desktop-display.nix, which adds
+        # the display-control commands to Waybar's PATH.
+        Restart =
+          "on-failure";
+
+        RestartSec =
+          1;
       };
 
       Install.WantedBy = [
@@ -784,15 +789,7 @@ in
   # ------------------------------------------------------------
 
   home.file.".config/waybar" = {
-    source = pkgs.fetchFromGitHub {
-      owner = "misssglory";
-      repo = "waybar-config";
-
-      rev = "4147ea9163b1c4b90e363f8febb1593f1253a029";
-
-      sha256 = "sha256-SDkLdXAkoFtsS2BuhSIl7MV+IqrxiEavXmHY+8rDisI=";
-    };
-
+    source = waybar-config.outPath;
     recursive = true;
   };
 
