@@ -32,6 +32,17 @@
   # Set your time zone.
   time.timeZone = "Europe/Moscow";
   nixpkgs.config.allowUnfree = true;
+  
+  sops.secrets."netherlands.conf" = {
+    sopsFile = ./secrets/netherlands.conf.sops;
+    format = "binary";
+
+    path = "/etc/amnezia/amneziawg/ne.conf";
+
+    owner = "root";
+    group = "root";
+    mode = "0600";
+  };
 
   programs.hyprland = {
     enable = true;
@@ -264,17 +275,6 @@
   };
 
   environment.etc = {
-    "wireguard/wg0.conf" = {
-      # IMPORTANT: Create a 'wireguard' folder in the same directory as your configuration.nix
-      # and place your wg0.conf file inside it.
-      # The path below assumes your file is at ./wireguard/wg0.conf
-      source = ./lithuania.conf;
-      mode = "0600";  # Restrict permissions for security (only root can read/write)
-    };
-    "amnezia/amneziawg/ne.conf" = {
-      source = ./netherlands.conf;
-      mode = "0600";
-    };
     "wireguard/wgn.conf" = {
       source = ./netherlands_wg.conf;
       mode = "0600";
