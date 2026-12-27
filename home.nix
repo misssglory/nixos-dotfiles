@@ -88,129 +88,6 @@ let
   '';
 
   # ------------------------------------------------------------
-  # PERSISTENT COLOR TEMPERATURE
-  # ------------------------------------------------------------
-
-  colorTemperature = pkgs.writeShellScriptBin "wlsunset-temperature" ''
-    set -euo pipefail
-
-    state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/wlsunset"
-    state_file="$state_dir/temperature"
-
-    default_temperature=3000
-    min_temperature=1000
-    max_temperature=6500
-    step=100
-
-    read_temperature() {
-      local value="$default_temperature"
-
-      if [[ -r "$state_file" ]]; then
-        value=$(${pkgs.coreutils}/bin/cat "$state_file")
-      fi
-
-      if [[ ! "$value" =~ ^[1-9][0-9]{3}$ ]] ||
-         (( value < min_temperature || value > max_temperature )); then
-        value="$default_temperature"
-      fi
-
-      printf '%s\n' "$value"
-    }
-
-    action="''${1:-get}"
-
-    case "$action" in
-      run)
-        temperature=$(read_temperature)
-
-        # Both temperatures are practically identical.
-        # Avoids automatic day/night changes.
-        exec ${pkgs.wlsunset}/bin/wlsunset \
-          -t "$temperature" \
-          -T "$((temperature + 1))"
-        ;;
-
-      get)
-        read_temperature
-        exit 0
-        ;;
-
-      warmer|cooler|reset|set)
-        ;;
-
-      *)
-        echo "Usage:"
-        echo "  wlsunset-temperature get"
-        echo "  wlsunset-temperature warmer"
-        echo "  wlsunset-temperature cooler"
-        echo "  wlsunset-temperature set 4000"
-        echo "  wlsunset-temperature reset"
-        exit 2
-        ;;
-    esac
-
-    ${pkgs.coreutils}/bin/mkdir -p "$state_dir"
-
-    # Prevent concurrent key presses from overwriting each other.
-    exec 9>"$state_dir/lock"
-    ${pkgs.util-linux}/bin/flock -x 9
-
-    temperature=$(read_temperature)
-
-    case "$action" in
-      warmer)
-        temperature=$((temperature - step))
-        ;;
-
-      cooler)
-        temperature=$((temperature + step))
-        ;;
-
-      reset)
-        temperature=6500
-        ;;
-
-      set)
-        requested="''${2:-}"
-
-        if [[ ! "$requested" =~ ^[1-9][0-9]{3}$ ]]; then
-          echo "Expected a temperature in kelvin." >&2
-          exit 2
-        fi
-
-        temperature="$requested"
-        ;;
-    esac
-
-    if (( temperature < min_temperature )); then
-      temperature="$min_temperature"
-    fi
-
-    if (( temperature > max_temperature )); then
-      temperature="$max_temperature"
-    fi
-
-    # Atomic write.
-    temp_file=$(
-      ${pkgs.coreutils}/bin/mktemp "$state_dir/.temperature.XXXXXX"
-    )
-
-    printf '%s\n' "$temperature" > "$temp_file"
-
-    ${pkgs.coreutils}/bin/mv -f \
-      "$temp_file" "$state_file"
-
-    ${pkgs.systemd}/bin/systemctl --user restart \
-      desktop-color-temperature.service
-
-    ${pkgs.libnotify}/bin/notify-send \
-      -r 5241 \
-      -t 1500 \
-      "Color temperature" \
-      "$temperature K" || true
-  '';
-
-  # ------------------------------------------------------------
   # CLIPBOARD HISTORY
   # ------------------------------------------------------------
 
@@ -631,31 +508,6 @@ in
       ];
     };
 
-    # Persistent manual color temperature.
-
-    desktop-color-temperature = {
-      Unit = {
-        Description = "Persistent desktop color temperature";
-
-        PartOf = [
-          "graphical-session.target"
-        ];
-      };
-
-      Service = {
-        Type = "exec";
-
-        ExecStart =
-          "${colorTemperature}/bin/wlsunset-temperature run";
-
-        Restart = "on-failure";
-        RestartSec = 2;
-      };
-
-      Install.WantedBy = [
-        "graphical-session.target"
-      ];
-    };
   };
 
   systemd.user.targets.graphical-session = {
@@ -897,11 +749,9 @@ in
     mpvpaper
 
     wallpaperToggle
-    colorTemperature
 
     # Audio, media and display control.
 
-    brightnessctl
     wireplumber
     playerctl
 
