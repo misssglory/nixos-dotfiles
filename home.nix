@@ -477,6 +477,43 @@ in
       ];
     };
 
+    google-drive = {
+      Unit = {
+        Description = "Google Drive mount via rclone";
+      };
+
+      Service = {
+        Type = "notify";
+
+        Environment = [
+          "PATH=/run/wrappers/bin:/run/current-system/sw/bin"
+        ];
+
+        ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/GoogleDrive";
+
+        ExecStart = builtins.concatStringsSep " " [
+          "${pkgs.rclone}/bin/rclone"
+          "mount gdrive: %h/GoogleDrive"
+          "--config %h/.config/rclone/rclone.conf"
+          "--cache-dir %h/.cache/rclone"
+          "--vfs-cache-mode full"
+          "--vfs-cache-max-size 5G"
+          "--vfs-cache-max-age 24h"
+          "--vfs-cache-min-free-space 2G"
+          "--dir-cache-time 10m"
+          "--poll-interval 30s"
+          "--log-level INFO"
+        ];
+
+        Restart = "on-failure";
+        RestartSec = "10s";
+        TimeoutStopSec = "120s";
+      };
+
+      Install = {
+        WantedBy = [ "default.target" ];
+      };
+    };
     # AMD VA-API accelerated animated wallpaper.
 
     animated-wallpaper = {
@@ -768,6 +805,7 @@ in
 
     jq
     socat
+    rclone
 
     # Chromium with SOCKS5 proxy.
 

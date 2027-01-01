@@ -359,6 +359,7 @@
         "rust-retriever": "rust-retriever",
         "sops-nix": "sops-nix",
         "token-info-server": "token-info-server",
+        "waybar-config": "waybar-config",
         "wcc": "wcc"
       }
     },
@@ -472,6 +473,22 @@
       "original": {
         "owner": "pyproject-nix",
         "repo": "uv2nix",
+        "type": "github"
+      }
+    },
+    "waybar-config": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798329166,
+        "narHash": "sha256-DjhQqPwzSPAvsQTg4mYOQArDH/YfUHQxaXeY5y+216g=",
+        "owner": "misssglory",
+        "repo": "waybar-config",
+        "rev": "08fedf3adcea22928bca2432faa6409306a95873",
+        "type": "github"
+      },
+      "original": {
+        "owner": "misssglory",
+        "repo": "waybar-config",
         "type": "github"
       }
     },
