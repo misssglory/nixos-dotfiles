@@ -135,6 +135,8 @@
   # Define a user account. Don't forget to set a password with ‘passwd’.
   users.users.mg = {
     isNormalUser = true;
+    # Keep the Drive mount and gshare expiration timer running between logins.
+    linger = true;
     extraGroups = [ "wheel" "video" "input" "seat" "dialout" "networkmanager" ]; # Add needed groups for Wayland
     packages = with pkgs; [
       tree
